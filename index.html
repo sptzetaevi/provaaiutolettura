@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prova lettura - Napoleone</title>
+  <style>
+    :root{
+      --bg:#f4f6fb; --card:#fff; --text:#1f2937; --muted:#64748b; --line:#d9e2ef;
+      --accent:#2563eb; --ok:#166534; --okbg:#dcfce7; --warn:#92400e; --warnbg:#fef3c7;
+      --bad:#991b1b; --badbg:#fee2e2; --add:#3730a3; --addbg:#e0e7ff;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+    header{background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:white;padding:28px 18px}
+    header .wrap{max-width:1100px;margin:0 auto}
+    h1{margin:0 0 8px;font-size:clamp(1.6rem,4vw,2.4rem)}
+    header p{margin:0;opacity:.95;font-size:1rem}
+    main{max-width:1100px;margin:22px auto;padding:0 14px 40px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+    .full{grid-column:1/-1}
+    h2{font-size:1.25rem;margin:0 0 12px}
+    h3{font-size:1.05rem;margin:18px 0 8px}
+    .assigned{font-size:1.15rem;background:#f8fafc;border:1px solid var(--line);padding:16px;border-radius:14px}
+    textarea,input[type="number"]{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;background:#fff;color:var(--text)}
+    textarea{min-height:220px;resize:vertical}
+    .buttons{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+    button{border:0;border-radius:999px;padding:10px 15px;font-weight:700;cursor:pointer;background:var(--accent);color:white}
+    button.secondary{background:#e2e8f0;color:#1f2937}
+    button.danger{background:#dc2626;color:white}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .timer{font-size:2rem;font-weight:800;margin:8px 0;color:#111827}
+    .muted{color:var(--muted);font-size:.95rem}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+    .metric{border:1px solid var(--line);border-radius:14px;padding:12px;background:#f8fafc}
+    .metric .num{font-size:1.55rem;font-weight:800;display:block}
+    .metric .label{font-size:.9rem;color:var(--muted)}
+    .legend{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+    .pill{border-radius:999px;padding:4px 9px;font-size:.85rem;border:1px solid var(--line);background:#fff}
+    .ok{background:var(--okbg);color:var(--ok);padding:1px 4px;border-radius:5px}
+    .miss{background:var(--badbg);color:var(--bad);text-decoration:line-through;padding:1px 4px;border-radius:5px}
+    .sub{background:var(--warnbg);color:var(--warn);padding:1px 4px;border-radius:5px}
+    .add{background:var(--addbg);color:var(--add);padding:1px 4px;border-radius:5px}
+    .diffbox{font-size:1.05rem;background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:14px;min-height:90px}
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.95rem}
+    th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}
+    th{background:#f8fafc}
+    audio{width:100%;margin-top:8px}
+    .notice{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:14px;padding:12px;margin:0 0 12px}
+    @media(max-width:850px){main{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Prova lettura ad alta voce</h1>
+      <p>Testo su Napoleone: registrazione, tempo di lettura, confronto con trascrizione e report automatico.</p>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>1. Testo assegnato</h2>
+      <div id="assignedText" class="assigned">Napoleone Bonaparte, spesso chiamato per antonomasia anche solo Napoleone, è stato un politico e generale francese, fondatore del Primo Impero francese e protagonista della prima fase della storia contemporanea europea, detta "età napoleonica". Nato in Corsica da una famiglia della piccola nobiltà italiana, studiò in Francia, dove divenne ufficiale d'artiglieria e quindi generale durante la Rivoluzione francese. Ottenuti prestigio e stima grazie alle vittorie nel corso della prima campagna d'Italia, dopo il colpo di Stato del 18 brumaio assunse il potere in Francia</div>
+      <p class="muted">Questo testo contiene <strong id="expectedCount">0</strong> parole dopo la normalizzazione.</p>
+    </section>
+
+    <section>
+      <h2>2. Registrazione</h2>
+      <div class="notice">Il browser può registrare l'audio. La trascrizione automatica vera richiede però un server con Whisper o faster-whisper.</div>
+      <div class="timer" id="timer">00:00</div>
+      <div class="buttons">
+        <button id="startBtn">Avvia registrazione</button>
+        <button id="stopBtn" class="danger" disabled>Ferma</button>
+        <button id="resetTimerBtn" class="secondary">Azzera tempo</button>
+      </div>
+      <audio id="audioPlayback" controls hidden></audio>
+      <p class="muted" id="recordingHelp">Il tempo registrato viene usato per calcolare parole corrette al minuto.</p>
+    </section>
+
+    <section>
+      <h2>3. Trascrizione della lettura</h2>
+      <p class="muted">Per questa prova puoi incollare qui una trascrizione oppure usare il pulsante di simulazione.</p>
+      <textarea id="studentText" placeholder="Incolla qui il testo letto dallo studente, oppure usa la simulazione..."></textarea>
+      <div class="buttons">
+        <button id="simulateBtn" class="secondary">Inserisci simulazione con errori</button>
+        <button id="clearBtn" class="secondary">Pulisci</button>
+      </div>
+      <label class="muted" for="manualSeconds">Tempo manuale in secondi, se non usi il registratore</label>
+      <input type="number" id="manualSeconds" min="1" placeholder="Esempio: 75" />
+    </section>
+
+    <section>
+      <h2>4. Analisi</h2>
+      <button id="analyzeBtn">Analizza lettura</button>
+      <div class="cards">
+        <div class="metric"><span class="num" id="totalWords">-</span><span class="label">Parole attese</span></div>
+        <div class="metric"><span class="num" id="correctWords">-</span><span class="label">Corrette</span></div>
+        <div class="metric"><span class="num" id="accuracy">-</span><span class="label">Accuratezza</span></div>
+        <div class="metric"><span class="num" id="wcpm">-</span><span class="label">Parole corrette/min</span></div>
+      </div>
+      <div class="cards">
+        <div class="metric"><span class="num" id="omissions">-</span><span class="label">Omissioni</span></div>
+        <div class="metric"><span class="num" id="substitutions">-</span><span class="label">Sostituzioni</span></div>
+        <div class="metric"><span class="num" id="additions">-</span><span class="label">Aggiunte</span></div>
+        <div class="metric"><span class="num" id="secondsUsed">-</span><span class="label">Secondi</span></div>
+      </div>
+    </section>
+
+    <section class="full">
+      <h2>5. Confronto sul testo</h2>
+      <div class="legend">
+        <span class="pill"><span class="ok">verde</span> corretta</span>
+        <span class="pill"><span class="miss">rosso</span> omessa</span>
+        <span class="pill"><span class="sub">giallo</span> sostituita</span>
+        <span class="pill"><span class="add">blu</span> aggiunta</span>
+      </div>
+      <div id="diffOutput" class="diffbox">L'analisi comparirà qui.</div>
+
+      <h3>Dettaglio errori</h3>
+      <table>
+        <thead><tr><th>Tipo</th><th>Atteso</th><th>Letto / aggiunto</th></tr></thead>
+        <tbody id="errorTable"><tr><td colspan="3" class="muted">Nessun dato ancora.</td></tr></tbody>
+      </table>
+
+      <h3>Feedback automatico semplice</h3>
+      <div id="feedback" class="diffbox">Il feedback comparirà dopo l'analisi.</div>
+    </section>
+  </main>
+
+  <script>
+    const expectedRaw = document.getElementById('assignedText').innerText;
+    const expectedCountEl = document.getElementById('expectedCount');
+    const timerEl = document.getElementById('timer');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const resetTimerBtn = document.getElementById('resetTimerBtn');
+    const audioPlayback = document.getElementById('audioPlayback');
+    const studentText = document.getElementById('studentText');
+    const simulateBtn = document.getElementById('simulateBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const manualSeconds = document.getElementById('manualSeconds');
+
+    let seconds = 0;
+    let interval = null;
+    let mediaRecorder = null;
+    let chunks = [];
+
+    function normalizeText(text){
+      return text
+        .toLowerCase()
+        .replace(/[’]/g,"'")
+        .replace(/[^a-zàèéìòóù0-9'\s]/gi,' ')
+        .replace(/\s+/g,' ')
+        .trim();
+    }
+
+    function tokenize(text){
+      const norm = normalizeText(text);
+      return norm ? norm.split(' ') : [];
+    }
+
+    function fmtTime(s){
+      const m = Math.floor(s/60).toString().padStart(2,'0');
+      const r = (s%60).toString().padStart(2,'0');
+      return `${m}:${r}`;
+    }
+
+    function startTimer(){
+      if(interval) clearInterval(interval);
+      interval = setInterval(()=>{ seconds++; timerEl.textContent = fmtTime(seconds); },1000);
+    }
+
+    function stopTimer(){
+      if(interval) clearInterval(interval);
+      interval = null;
+    }
+
+    resetTimerBtn.addEventListener('click',()=>{
+      stopTimer(); seconds = 0; timerEl.textContent = fmtTime(seconds);
+    });
+
+    startBtn.addEventListener('click', async ()=>{
+      try{
+        const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+        chunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => chunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(chunks, { type:'audio/webm' });
+          audioPlayback.src = URL.createObjectURL(blob);
+          audioPlayback.hidden = false;
+          stream.getTracks().forEach(t=>t.stop());
+        };
+        mediaRecorder.start();
+        startTimer();
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+      }catch(err){
+        alert('Microfono non disponibile o autorizzazione negata. Puoi comunque usare tempo manuale e trascrizione.');
+      }
+    });
+
+    stopBtn.addEventListener('click',()=>{
+      if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      stopTimer();
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    });
+
+    simulateBtn.addEventListener('click',()=>{
+      studentText.value = `Napoleone Bonaparte spesso chiamato anche solo Napoleone è stato un politico e generale francese fondatore del primo impero francese e protagonista della fase della storia europea detta età napoleonica. Nato in Corsica da una famiglia della nobiltà italiana studiò in Francia dove divenne ufficiale di artiglieria e generale durante la rivoluzione francese. Ottenuti prestigio e stima grazie alle vittorie nella prima campagna d'Italia dopo il colpo di Stato del 18 brumaio prese il potere in Francia`;
+      manualSeconds.value = manualSeconds.value || 68;
+    });
+
+    clearBtn.addEventListener('click',()=>{
+      studentText.value = '';
+      manualSeconds.value = '';
+      document.getElementById('diffOutput').innerHTML = 'L\'analisi comparirà qui.';
+      document.getElementById('errorTable').innerHTML = '<tr><td colspan="3" class="muted">Nessun dato ancora.</td></tr>';
+      document.getElementById('feedback').innerHTML = 'Il feedback comparirà dopo l\'analisi.';
+      ['totalWords','correctWords','accuracy','wcpm','omissions','substitutions','additions','secondsUsed'].forEach(id=>document.getElementById(id).textContent='-');
+    });
+
+    function alignWords(expected, actual){
+      const n = expected.length, m = actual.length;
+      const dp = Array.from({length:n+1},()=>Array(m+1).fill(0));
+      const back = Array.from({length:n+1},()=>Array(m+1).fill(null));
+      for(let i=1;i<=n;i++){ dp[i][0]=i; back[i][0]='delete'; }
+      for(let j=1;j<=m;j++){ dp[0][j]=j; back[0][j]='insert'; }
+      for(let i=1;i<=n;i++){
+        for(let j=1;j<=m;j++){
+          const cost = expected[i-1] === actual[j-1] ? 0 : 1;
+          const choices = [
+            {v: dp[i-1][j-1]+cost, op: cost===0?'equal':'replace'},
+            {v: dp[i-1][j]+1, op:'delete'},
+            {v: dp[i][j-1]+1, op:'insert'}
+          ];
+          choices.sort((a,b)=>a.v-b.v);
+          dp[i][j]=choices[0].v;
+          back[i][j]=choices[0].op;
+        }
+      }
+      let i=n, j=m, ops=[];
+      while(i>0 || j>0){
+        const op = back[i][j];
+        if(op==='equal'){ ops.push({op, expected:expected[i-1], actual:actual[j-1]}); i--; j--; }
+        else if(op==='replace'){ ops.push({op, expected:expected[i-1], actual:actual[j-1]}); i--; j--; }
+        else if(op==='delete'){ ops.push({op, expected:expected[i-1], actual:''}); i--; }
+        else if(op==='insert'){ ops.push({op, expected:'', actual:actual[j-1]}); j--; }
+      }
+      return ops.reverse();
+    }
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+    }
+
+    function analyze(){
+      const expected = tokenize(expectedRaw);
+      const actual = tokenize(studentText.value);
+      if(actual.length === 0){ alert('Inserisci una trascrizione della lettura o usa la simulazione.'); return; }
+      const ops = alignWords(expected, actual);
+      const correct = ops.filter(x=>x.op==='equal').length;
+      const omissions = ops.filter(x=>x.op==='delete').length;
+      const substitutions = ops.filter(x=>x.op==='replace').length;
+      const additions = ops.filter(x=>x.op==='insert').length;
+      const usedSeconds = parseInt(manualSeconds.value,10) || seconds || 0;
+      const accuracy = expected.length ? Math.round((correct/expected.length)*100) : 0;
+      const wcpm = usedSeconds ? Math.round(correct/(usedSeconds/60)) : '-';
+
+      document.getElementById('totalWords').textContent = expected.length;
+      document.getElementById('correctWords').textContent = correct;
+      document.getElementById('accuracy').textContent = accuracy + '%';
+      document.getElementById('wcpm').textContent = wcpm;
+      document.getElementById('omissions').textContent = omissions;
+      document.getElementById('substitutions').textContent = substitutions;
+      document.getElementById('additions').textContent = additions;
+      document.getElementById('secondsUsed').textContent = usedSeconds || '-';
+
+      const diffHtml = ops.map(x=>{
+        if(x.op==='equal') return `<span class="ok">${escapeHtml(x.expected)}</span>`;
+        if(x.op==='delete') return `<span class="miss">${escapeHtml(x.expected)}</span>`;
+        if(x.op==='replace') return `<span class="sub" title="Letto: ${escapeHtml(x.actual)}">${escapeHtml(x.expected)} → ${escapeHtml(x.actual)}</span>`;
+        return `<span class="add">+${escapeHtml(x.actual)}</span>`;
+      }).join(' ');
+      document.getElementById('diffOutput').innerHTML = diffHtml;
+
+      const errors = ops.filter(x=>x.op!=='equal');
+      document.getElementById('errorTable').innerHTML = errors.length ? errors.map(x=>{
+        const tipo = x.op==='delete' ? 'Omissione' : x.op==='replace' ? 'Sostituzione' : 'Aggiunta';
+        return `<tr><td>${tipo}</td><td>${escapeHtml(x.expected || '-')}</td><td>${escapeHtml(x.actual || '-')}</td></tr>`;
+      }).join('') : '<tr><td colspan="3">Nessun errore rilevato.</td></tr>';
+
+      const hardWords = errors.filter(x=>x.expected).slice(0,8).map(x=>x.expected);
+      let fb = `Hai letto correttamente <strong>${correct}</strong> parole su <strong>${expected.length}</strong>. Accuratezza: <strong>${accuracy}%</strong>.`;
+      if(usedSeconds) fb += ` Velocità: <strong>${wcpm}</strong> parole corrette al minuto.`;
+      if(hardWords.length) fb += `<br>Parole o punti da rileggere: <strong>${hardWords.join(', ')}</strong>.`;
+      if(accuracy >= 90) fb += '<br>Risultato buono: si può lavorare soprattutto su fluidità e sicurezza.';
+      else if(accuracy >= 75) fb += '<br>Risultato intermedio: conviene rileggere il testo una seconda volta, facendo attenzione alle parole omesse o sostituite.';
+      else fb += '<br>Risultato da rinforzare: meglio dividere il brano in frasi brevi e fare una lettura guidata.';
+      document.getElementById('feedback').innerHTML = fb;
+    }
+
+    expectedCountEl.textContent = tokenize(expectedRaw).length;
+    analyzeBtn.addEventListener('click', analyze);
+  </script>
+</body>
+</html>
